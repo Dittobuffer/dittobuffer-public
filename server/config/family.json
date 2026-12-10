@@ -538,7 +538,11 @@
     ],
     "shiny_rate": 0.015625,
     "special_weight": 0.05,
-    "points_per_tile": 6
+    "points_per_tile": 6,
+    "generation_min": 1,
+    "generation_max": 9,
+    "allow_legendary": false,
+    "legendary_weight": 0.01
   },
   "max_system": {
     "enabled": true,
@@ -770,7 +774,7 @@
     "room": "otso-test",
     "domain": "otso-test",
     "url": "https://diabetes-identify-improving-november.trycloudflare.com",
-    "manage_token": "TLYlGBNe9fdt9ZCNErbpNQCz",
+    "manage_token": "",
     "enabled": true,
     "publish_seconds": 60,
     "title": "Otso Test Room",

@@ -146,8 +146,15 @@ sha256sum -c SHA256SUMS
 
 ## Licensing
 
-See the root `LICENSE` (server GPL-3.0-only) and `platform/LICENSE`
-(Apache-2.0). Third-party names and resources remain with their owners.
+The server, app, client and documentation are licensed under the GNU General
+Public License v3.0 (see the root `LICENSE` and `COPYRIGHT`).
+
+`platform/` is a separate component released under the Apache License 2.0
+(see `platform/LICENSE` and `platform/COPYRIGHT`), so it is not covered by the
+GPL terms that apply to the rest of the repository. Its source files carry
+Apache-2.0 headers; every other first-party file carries the GPL-3.0 header.
+
+Third-party names and resources remain with their owners.
 
 ---
 
@@ -155,4 +162,4 @@ See the root `LICENSE` (server GPL-3.0-only) and `platform/LICENSE`
 
 Copyright (C) Dittobuffer Contributors, chucny, gekkedavi.
 
-Every first-party source file in this repository carries these copyright notices in its header. They must be preserved in all copies, forks and derivative works; removing them violates the GNU GPL v3.0 and copyright law.
+Every first-party source file in this repository carries these copyright notices in its header. They must be preserved in all copies, forks and derivative works; removing them violates the applicable license (GPL-3.0 for the server, app, client and documentation; Apache-2.0 for `platform/`) and copyright law.

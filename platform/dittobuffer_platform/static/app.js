@@ -2,14 +2,10 @@
 // Copyright (C) chucny
 // Copyright (C) gekkedavi
 //
-// This file is part of Dittobuffer. It is distributed under the GNU General
-// Public License v3.0 (see LICENSE). The copyright notices in this file must
-// be preserved in all copies, forks, and derivative works. Removing or
-// altering these notices violates the license and copyright law.
-
-'use strict';
-
-/* Overview, server process control, Config Studio and the curated game-system editors. */
+// This file is part of Dittobuffer Platform. It is distributed under the
+// Apache License, Version 2.0 (see LICENSE). The copyright notices in this
+// file must be preserved in all copies, forks, and derivative works.
+// Removing or altering these notices violates the license and copyright law.
 
 function metricCard(label, value, note, icon, className = '') {
   return `<div class="metric ${className}">

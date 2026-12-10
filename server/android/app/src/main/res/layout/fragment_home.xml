@@ -153,11 +153,27 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_install"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Install bundled client"/>
+                    android:layout_marginTop="16dp"
+                    android:text="Import client APK"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_import_payload"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Import payload.zip"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="The APK ships without the game assets or client. Import payload.zip once, then import the client APK once; both imports can be repeated after an update."
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

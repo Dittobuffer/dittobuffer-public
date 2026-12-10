@@ -12,4 +12,5 @@
 
 <paths>
     <cache-path name="client" path="client/"/>
+    <external-files-path name="client-import" path="client-import/"/>
 </paths>

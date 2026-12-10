@@ -10,8 +10,11 @@ above in their file headers, together with a statement that those notices
 must be preserved in all copies, forks and derivative works.
 
 This repository is distributed under the GNU General Public License,
-version 3 (see LICENSE). Removing, hiding or altering the copyright notices
-in the source files is a violation of that license and of copyright law.
+version 3 (see LICENSE), except for the `platform/` directory: that directory
+is a separate component distributed under the Apache License, Version 2.0
+(see `platform/LICENSE` and `platform/COPYRIGHT`). Removing, hiding or
+altering the copyright notices in the source files is a violation of the
+applicable license and of copyright law.
 
 Third-party components included in this repository (for example Google
 Protobuf and IANA tzdata) remain under their own licenses and copyrights.

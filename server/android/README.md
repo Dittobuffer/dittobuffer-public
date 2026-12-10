@@ -128,6 +128,15 @@ vendored into `app/src/main/python/`:
 `shapely` is intentionally absent: the OSM road renderer is pure Python and
 does not import it. Only the optional world-snapshot renderer would.
 
+## Spawn algorithm in the app
+
+The **Admin** tab is the phone-local server's own Material 3 panel. Its
+**Map & spawns** tab contains the wild-spawn algorithm studio: formal presets,
+density and refresh sliders, level/IV bands, generation window, shiny odds,
+alternate-form and legendary weights. The sliders write the same
+`random_spawns` profile values used by the desktop server, so the phone and the
+desktop share one behaviour.
+
 ## Limitations
 
 - Chaquopy runs one CPython per app process; stopping the service stops both

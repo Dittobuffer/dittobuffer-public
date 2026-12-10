@@ -7,8 +7,6 @@
 # be preserved in all copies, forks, and derivative works. Removing or
 # altering these notices violates the license and copyright law.
 
-.git
-**/__pycache__
 **/*.py[cod]
 server/data
 server/logs

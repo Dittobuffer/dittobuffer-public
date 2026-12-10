@@ -35,11 +35,25 @@ DEFAULTS = {
     # Six points per S2 tile plus the optional neighbouring ring keeps a
     # dense but readable neighbourhood instead of carpeting the map.
     'points_per_tile': 6,
+    # National-dex generation window.  The family profile keeps every
+    # generation that has local assets; operators can narrow it from the
+    # admin panel without editing JSON.
+    'generation_min': 1,
+    'generation_max': 9,
+    # Legendary, mythical and Ultra Beast species only join the wild pool
+    # when the operator explicitly opts in.  They use their own low weight.
+    'allow_legendary': False,
+    'legendary_weight': 0.01,
 }
 
+# Inclusive national-dex ranges for generations 1-9.
+GENERATIONS = ((1, 151), (152, 251), (252, 386), (387, 493),
+               (494, 649), (650, 721), (722, 809), (810, 905),
+               (906, 1025))
+
 _EXCLUDED = ('MEGA', 'PRIMAL', 'GIGANTAMAX', 'TOTEM', 'SHADOW', 'PURIFIED', 'LUCKY')
-# Class 1 is legendary, 2 mythical and 3 Ultra Beast.  Those only ever come
-# from admin spawns and raids, never from the rotating wild pool.
+# Class 1 is legendary, 2 mythical and 3 Ultra Beast.  They stay out of the
+# rotating wild pool unless the operator explicitly opts in.
 _SPECIAL_CLASSES = (1, 2, 3)
 
 
@@ -60,9 +74,22 @@ def settings(config):
         value['iv_range'] = [low, high]
         value['shiny_rate'] = max(0.0, min(1.0, float(value['shiny_rate'])))
         value['special_weight'] = max(0.01, min(1.0, float(value['special_weight'])))
+        value['generation_min'] = max(1, min(9, int(value.get('generation_min', 1))))
+        value['generation_max'] = max(value['generation_min'],
+                                      min(9, int(value.get('generation_max', 9))))
+        raw_legendary = value.get('allow_legendary', False)
+        value['allow_legendary'] = raw_legendary is True or str(raw_legendary).lower() in (
+            '1', 'true', 'yes', 'on')
+        value['legendary_weight'] = max(0.001, min(1.0,
+                                                   float(value.get('legendary_weight', 0.01))))
     except (TypeError, ValueError):
         raise ValueError('Invalid random_spawns settings') from None
     return value
+
+
+def _generation_span(value):
+    """Return the inclusive national-dex window selected by the operator."""
+    return GENERATIONS[value['generation_min'] - 1][0], GENERATIONS[value['generation_max'] - 1][1]
 
 
 def _complete_forms(game):
@@ -163,36 +190,57 @@ def _apply_percent_mix(game, entries):
     return result or entries
 
 
-def build_pool(game, value=None):
-    """Return a weighted, asset-complete wild pool plus level/shiny settings."""
-    value = value or settings(game.config)
-    complete = _complete_forms(game)
+def _pool_entries(game, value, complete, generation_low, generation_high):
+    """Build the weighted candidates inside one national-dex window."""
     entries = []
     for species, rules in game.species.items():
+        if not generation_low <= species <= generation_high:
+            continue
         if complete and (species, rules['form']) not in complete:
             continue
-        if rules.get('class') in _SPECIAL_CLASSES:
+        special = rules.get('class') in _SPECIAL_CLASSES
+        if special and not value['allow_legendary']:
             continue
-        entries.append({'id': species, 'weight': _wild_weight(rules)})
+        entries.append({'id': species,
+                        'weight': value['legendary_weight'] if special else _wild_weight(rules)})
     seen = {(entry['id'], game.species[entry['id']]['form']) for entry in entries}
     alternates = 0
     for (species, form), rules in game.forms.items():
+        if not generation_low <= species <= generation_high:
+            continue
         if (species, form) in seen or (species, form) not in complete:
             continue
-        if rules.get('class') in _SPECIAL_CLASSES:
+        special = rules.get('class') in _SPECIAL_CLASSES
+        if special and not value['allow_legendary']:
             continue
         name = rules.get('name', '')
         if any(word in name for word in _EXCLUDED):
             continue
         # Keep ordinary regional/seasonal forms rare but present.  Every
         # dependency-complete non-special alternate form is eligible, so the
-        # wild pool always has a chance of a regional surprise.  Event-only
+        # wild pool always has a chance of a regional appearance.  Event-only
         # and special forms (Eternamax, Zygarde, Shadows) stay admin/raid only.
         if alternates >= 5000:
             break
+        weight = value['legendary_weight'] * value['special_weight'] if special \
+            else value['special_weight']
         entries.append({'id': species, 'form': form,
-                        'weight': round(max(0.002, float(value['special_weight'])), 4)})
+                        'weight': round(max(0.001, float(weight)), 4)})
         alternates += 1
+    return entries
+
+
+def build_pool(game, value=None):
+    """Return a weighted, asset-complete wild pool plus level/shiny settings."""
+    value = value or settings(game.config)
+    complete = _complete_forms(game)
+    generation_low, generation_high = _generation_span(value)
+    entries = _pool_entries(game, value, complete, generation_low, generation_high)
+    if not entries and (generation_low, generation_high) != (1, 1025):
+        # A generation window with no complete local assets must not stop the
+        # server from booting.  Fall back to the full dex while keeping every
+        # other operator choice intact.
+        entries = _pool_entries(game, value, complete, 1, 1025)
     entries = _apply_percent_mix(game, entries)
     if not entries:
         raise ValueError('Random spawns need at least one supported form')

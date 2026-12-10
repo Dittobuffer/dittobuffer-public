@@ -1,17 +1,18 @@
-Dittobuffer — Copyright
-=======================
+Dittobuffer Platform — Copyright
+================================
 
 Copyright (C) Dittobuffer Contributors
 Copyright (C) chucny
 Copyright (C) gekkedavi
 
-All first-party source files in this repository carry the copyright notices
+All first-party source files in this directory carry the copyright notices
 above in their file headers, together with a statement that those notices
 must be preserved in all copies, forks and derivative works.
 
-This repository is distributed under the GNU General Public License,
-version 3 (see LICENSE). Removing, hiding or altering the copyright notices
-in the source files is a violation of that license and of copyright law.
+This component is distributed under the Apache License, Version 2.0
+(see LICENSE), not under the GNU General Public License that covers the rest
+of this repository. Removing, hiding or altering the copyright notices in the
+source files is a violation of that license and of copyright law.
 
-Third-party components included in this repository (for example Google
-Protobuf and IANA tzdata) remain under their own licenses and copyrights.
+Third-party components included in this directory remain under their own
+licenses and copyrights.

@@ -56,6 +56,16 @@ public final class ServerService extends Service {
             return START_NOT_STICKY;
         }
 
+        // A fresh APK carries no assets. Do not boot Python against an empty
+        // tree; the operator imports payload.zip once from Home.
+        if (!PayloadImport.ready(getApplicationContext())) {
+            notifyState("Import payload.zip first");
+            ServerRuntime.markStopped();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
         if (!working && (worker == null || !worker.isAlive())) {
             working = true;
             ServerRuntime.markStarting();

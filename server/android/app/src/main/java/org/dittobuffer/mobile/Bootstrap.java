@@ -29,62 +29,33 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
 /**
- * Unpacks the bundled server source and game payload on first run.
+ * Unpacks the bundled server source on first run.
  *
- * Both trees are keyed to the installed APK build, so an update always ships
- * new code and new assets. Identical payload files are left untouched, which
- * keeps upgrades fast and preserves a tree pushed over adb.
+ * The game payload is no longer shipped inside the APK: it is imported once
+ * from {@code payload.zip} (see {@link PayloadImport}). Only the server
+ * bootstrap stays bundled, keyed to the installed build so an update always
+ * ships new code.
  */
 public final class Bootstrap {
     private static final String SERVER_ASSET = "server-bootstrap.zip";
     private static final String SERVER_MARKER = "bootstrap.version";
-    private static final String PAYLOAD_MARKER = "payload.version";
-    // Each part stays below 2 GB; every part is optional so a build with a
-    // smaller payload still works.
-    private static final String[] PAYLOAD_PARTS = {
-            "payload-1.zip", "payload-2.zip", "payload-3.zip", "payload-4.zip",
-            "payload-5.zip"};
 
     private Bootstrap() {}
 
     public static synchronized void ensure(Context context, File root) throws IOException {
         // The marker is the installed APK build, never a constant: a constant
-        // keeps matching after an update, so new payload files (a refreshed
-        // runtime registry, a recovered bundle) would never be extracted.
+        // keeps matching after an update, so new server files would never be
+        // extracted.
         final String build = installedBuild(context);
-        // Payload parts also carry the config tree, including the TLS chain.
-        // Unpack them first so the authoritative bootstrap files win; otherwise
-        // a stale payload certificate can overwrite the newly installed CA.
-        if (!build.equals(readMarker(root, PAYLOAD_MARKER))) {
-            // Record progress after every part. A first run unpacks ~8 GiB; if
-            // Android kills the process mid-way (background ANR, low memory)
-            // the next launch resumes at the following part instead of
-            // restarting the whole extraction.
-            int completed = completedParts(readMarker(root, PAYLOAD_MARKER), build);
-            for (int index = completed; index < PAYLOAD_PARTS.length; index++) {
-                // Refresh entries whose bytes changed, leave identical ones alone.
-                extractPart(context, PAYLOAD_PARTS[index], root, false);
-                writeMarker(root, PAYLOAD_MARKER, build + "|" + (index + 1));
-            }
-            writeMarker(root, PAYLOAD_MARKER, build);
-        }
-
         if (!build.equals(readMarker(root, SERVER_MARKER))) {
-            extractPart(context, SERVER_ASSET, root, true);
-            writeMarker(root, SERVER_MARKER, build);
+            ensureServer(context, root);
         }
     }
 
-    /** Parts already unpacked for this build, from a "build|part" marker. */
-    private static int completedParts(String marker, String build) {
-        int bar = marker.indexOf('|');
-        if (bar <= 0 || !marker.substring(0, bar).equals(build)) return 0;
-        try {
-            int done = Integer.parseInt(marker.substring(bar + 1).trim());
-            return Math.max(0, Math.min(done, PAYLOAD_PARTS.length));
-        } catch (NumberFormatException malformed) {
-            return 0;
-        }
+    /** Re-extracts the APK's server tree, overwriting payload copies of config/. */
+    public static synchronized void ensureServer(Context context, File root) throws IOException {
+        extractPart(context, SERVER_ASSET, root, true);
+        writeMarker(root, SERVER_MARKER, installedBuild(context));
     }
 
     /** Version code plus install time: changes on every APK update. */
@@ -99,7 +70,7 @@ public final class Bootstrap {
     }
 
     /**
-     * Opens a payload part from the base APK or from an installed split APK.
+     * Opens a bundled asset from the base APK or from an installed split APK.
      * Split assets are normally visible through AssetManager, but reading the
      * split zip directly is the guaranteed fallback.
      */

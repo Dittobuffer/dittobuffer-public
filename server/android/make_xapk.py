@@ -26,10 +26,10 @@ OUT = REPO / "apk" / "built"
 BASE = OUT / "dittobuffer-mobile-base.apk"
 PAYLOADS = sorted(OUT.glob("payload[0-9]*.apk"))
 ICON = REPO / "android/app/src/main/res/drawable-nodpi/dittobuffer_app_icon.png"
-TARGET = OUT / "Dittobuffer-1.0.6.xapk"
+TARGET = OUT / "Dittobuffer-1.0.7.xapk"
 PACKAGE = "org.dittobuffer.mobile"
-VERSION_CODE = "7"
-VERSION_NAME = "1.0.6"
+VERSION_CODE = "8"
+VERSION_NAME = "1.0.7"
 PERMISSIONS = [
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
@@ -40,7 +40,7 @@ PERMISSIONS = [
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
     "android.permission.REQUEST_INSTALL_PACKAGES",
 ]
-README = """Dittobuffer 1.0.6 — self-contained phone server
+README = """Dittobuffer 1.0.7 — self-contained phone server
 
 Install with an XAPK installer that supports split APKs and Zip64, or from a
 computer with Android platform-tools:
@@ -48,7 +48,8 @@ computer with Android platform-tools:
     adb install-multiple -r base.apk payload*.apk
 
 Open Dittobuffer, keep the screen on for the first unpack (about 5 GiB), then
-press Play. The admin console is the Admin tab inside the app.
+press Play. The admin console is the Admin tab inside the app; its Map & spawns
+tab now carries the slider-based wild spawn algorithm editor.
 
 The payload deliberately excludes personal data: player saves, walked world
 data, placed stops and map tiles generated on the device.

@@ -59,6 +59,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
 
+        <service
+            android:name=".ImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="org.dittobuffer.mobile.files"

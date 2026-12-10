@@ -77,17 +77,17 @@ public final class MainActivity extends AppCompatActivity {
         refreshPlatformState();
         boolean autoStart = getSharedPreferences(APPEARANCE, MODE_PRIVATE)
                 .getBoolean("autostart", true);
-        if (autoStart && !ServerRuntime.isRunning() && !ServerRuntime.isStarting()) {
+        if (autoStart && !ServerRuntime.isRunning() && !ServerRuntime.isStarting()
+                && PayloadImport.ready(this)) {
             ServerService.start(this);
         }
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
-        // One app to install: the companion client is bundled here, so offer
-        // the system installer automatically instead of hiding it behind a
-        // button. The client's launcher entry is removed in the bundled APK,
-        // so only this app appears in the launcher.
-        if (!installPrompted && !ClientKit.installed(this)) {
+        // Only legacy builds carry the companion client inside the APK. New
+        // builds leave the 190 MB client to the explicit Import client action
+        // on Home, which keeps this APK an ordinary ~60 MB APK.
+        if (!installPrompted && ClientKit.bundled(this) && !ClientKit.installed(this)) {
             installPrompted = true;
             ClientKit.install(this, message -> { });
         }
@@ -150,6 +150,11 @@ public final class MainActivity extends AppCompatActivity {
 
     /** Start the server if needed, then launch the game as soon as it is up. */
     private void playGame() {
+        if (!PayloadImport.ready(this)) {
+            openTab(R.id.nav_home);
+            Toast.makeText(this, "Import payload.zip first (Home).", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (ServerRuntime.isRunning()) {
             launchGame(this);
             return;
@@ -206,7 +211,8 @@ public final class MainActivity extends AppCompatActivity {
             fragment = new ServerFragment();
         } else if (id == R.id.nav_admin) {
             title += "  ·  Admin";
-            if (!ServerRuntime.isRunning() && !ServerRuntime.isStarting()) {
+            if (!ServerRuntime.isRunning() && !ServerRuntime.isStarting()
+                    && PayloadImport.ready(this)) {
                 ServerService.start(this);
             }
             fragment = WebFragment.newInstance(ServerRuntime.adminUrl(), "Admin console");
@@ -225,7 +231,7 @@ public final class MainActivity extends AppCompatActivity {
                 .commitAllowingStateLoss();
     }
 
-    /** Launch only the bundled client. The vanilla package is never referenced. */
+    /** Launch only the imported client. The vanilla package is never referenced. */
     public static void launchGame(Context context) {
         Intent intent = new Intent();
         intent.setClassName(GAME_PACKAGE, GAME_LAUNCHER);
@@ -234,7 +240,7 @@ public final class MainActivity extends AppCompatActivity {
             context.startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException error) {
             Toast.makeText(context,
-                    "Game client not installed (" + GAME_PACKAGE + "). Install the bundled APK first.",
+                    "Game client not installed (" + GAME_PACKAGE + "). Use Import client APK on Home first.",
                     Toast.LENGTH_LONG).show();
         }
     }

@@ -23,7 +23,7 @@ python -m dittobuffer /open
 | Tab | Capabilities |
 |---|---|
 | **Map** | Click to place, live OSM tiles with spawn, gym, Pokéstop, raid, Power Spot and player markers; street-cell download settings |
-| **Spawns** | Species (PokeAPI search), level, ATK/DEF/STA IVs, shiny, shadow, count, radius, lifetime |
+| **Spawns** | Slider-based species editor (level, ATK/DEF/STA IVs, count, radius, lifetime, shiny, shadow, lucky) and the wild-spawn algorithm studio: presets, density, refresh, level/IV bands, generation window, shiny odds, alternate-form and legendary weights |
 | **Gyms & stops** | Name and kind at the clicked point, merged into the world overlay |
 | **Raids** | Gym, boss, tier, **boss HP**, **boss CP**, **shiny rate**, **shadow form**, egg delay, active window |
 | **Dynamax & Power Spots** | Place a spot at exact coordinates with a chosen boss, form, mode, tier, level and lifetime; edit the released pool; end, extend or delete spots; grant particles |
@@ -58,6 +58,7 @@ framework dependency and no build step.
 | GET | `/api/device-location` | Phone fused location over ADB |
 | GET | `/api/species` | Cached species catalogue |
 | GET/POST/DELETE | `/api/spawns` | Spawn CRUD |
+| GET/POST | `/api/spawn-settings` | Wild-spawn algorithm settings and defaults |
 | GET/POST/DELETE | `/api/pois` | Gym and Pokéstop CRUD |
 | GET/POST/DELETE | `/api/raids` | Raid CRUD |
 | GET/POST | `/api/max` | Max settings and released pool |
@@ -70,6 +71,33 @@ curl -s -X POST http://127.0.0.1:8080/api/spawns \
   -H 'content-type: application/json' \
   -d '{"species":150,"count":3,"lat":60.2654,"lng":25.0218,"shiny":true,"shadow":true}'
 ```
+
+## Wild spawn algorithm
+
+The **Map & spawns** tab stores its slider values under `random_spawns` in the
+active server profile (`config/family.json` on desktop, `config/mobile.json` on
+the phone). Every control maps to a server field; there is no browser-only
+state. Changes apply on the next game-server start.
+
+| Control | Field | Effect |
+|---|---|---|
+| Rotating wild spawns | `enabled` | Turns the rotating pool on or off |
+| Spawn density | `points_per_tile` | Spawn points generated per S2 tile (1–30) |
+| Refresh interval | `refresh_seconds` | Rotation bucket length (5 minutes–24 hours) |
+| Level floor / ceiling | `level_range` | Wild level band (1–40) |
+| IV floor / ceiling | `iv_range` | Wild IV band (0–15) |
+| Shiny rate | `shiny_rate` | Per-spawn shiny probability, shown as 1-in-N odds |
+| Alternate form weight | `special_weight` | Relative weight of regional and alternate forms |
+| First / last generation | `generation_min`, `generation_max` | National-dex window (1–9) |
+| Legendary opt-in | `allow_legendary` | Adds legendary, mythical and Ultra Beast species |
+| Legendary weight | `legendary_weight` | Relative weight for those species |
+
+The formal presets (Balanced, Dense, Quiet, Shiny focus, Rare forms) only load
+slider values; the operator still reviews and presses **Save algorithm**. The
+live metric strip and density grid preview the selected pressure before it is
+saved. If a chosen generation window has no complete local assets, the pool
+falls back to the full dex so the server still boots; every other choice is
+kept.
 
 ## Power Spots
 

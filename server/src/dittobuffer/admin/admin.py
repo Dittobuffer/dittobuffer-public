@@ -315,6 +315,7 @@ class Admin:
     def spawn_settings(self):
         from dittobuffer.gameplay.random_spawns import settings as random_settings
         return {'random_spawns': random_settings(self.config),
+                'defaults': random_settings({}),
                 'spawn_duration_seconds': self.config.get('spawn_duration_seconds', 1800)}
 
     def raid_settings(self):

@@ -96,37 +96,7 @@ public final class Status {
     }
 
     public static String payload(Context context) {
-        File root = ServerRuntime.root(context);
-        String version = read(new File(root, "payload.version"));
-        boolean bundles = new File(root, "assets/pokemon/bundles").isDirectory();
-        boolean recovered = new File(root, "builds/m109-official-pokemon-cache").isDirectory();
-        boolean pokemonManifest = new File(root, "builds/m113-reviewed-assets.json").isFile();
-        boolean avatarManifest = new File(root, "builds/m10-avatar-assets.json").isFile();
-        boolean map = new File(root, "data/maps/osm.xml").isFile();
-        boolean cache = new File(root, "assets/client-cache/UnityCache").isDirectory();
-        // Bootstrap writes the installed build ("3.<install-time>") into the
-        // marker, so a literal "3" never matched and every healthy install was
-        // reported as incomplete.
-        if (version.startsWith("3") && bundles && recovered && pokemonManifest && avatarManifest) {
-            return "Payload ready (v3) — all bundles, recovered models, map extract and client cache"
-                    + (map ? "" : " (map extract missing)")
-                    + (cache ? "" : " (client cache missing)");
-        }
-        return "Payload incomplete (v" + version + ") — bundles=" + bundles
-                + ", recovered=" + recovered
-                + ", pokemon manifest=" + pokemonManifest
-                + ", avatar manifest=" + avatarManifest
-                + ", map=" + map
-                + ", client cache=" + cache
-                + ". Reinstall the APK.";
-    }
-
-    private static String read(File file) {
-        try {
-            return new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (Exception missing) {
-            return "";
-        }
+        return PayloadImport.status(context);
     }
 
     public static String oneLine(String body) {

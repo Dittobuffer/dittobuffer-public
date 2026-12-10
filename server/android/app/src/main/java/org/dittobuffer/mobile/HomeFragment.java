@@ -17,6 +17,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -33,6 +35,23 @@ public final class HomeFragment extends Fragment {
     private MaterialButton battery;
     private MaterialButton start;
     private MaterialButton stop;
+
+    private final ActivityResultLauncher<String[]> clientPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || !isAdded()) return;
+                state.setText("Importing the game client…");
+                ClientKit.installFromUri(requireContext(), uri, state::setText);
+            });
+    private final ActivityResultLauncher<String[]> payloadPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || !isAdded()) return;
+                if (ServerRuntime.isRunning() || ServerRuntime.isStarting()) {
+                    state.setText("Stop the server before importing the payload.");
+                    return;
+                }
+                state.setText("Importing the payload… keep this app open.");
+                ImportService.start(requireContext(), uri);
+            });
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -56,8 +75,12 @@ public final class HomeFragment extends Fragment {
         MaterialButton launch = view.findViewById(R.id.btn_launch);
 
         start.setOnClickListener(v -> {
+            if (!PayloadImport.ready(requireContext())) {
+                state.setText("Import payload.zip before starting the server.");
+                return;
+            }
             ServerService.start(requireContext());
-            state.setText("Starting Python server… first run unpacks the bootstrap");
+            state.setText("Starting Python server…");
         });
         stop.setOnClickListener(v -> {
             ServerService.stop(requireContext());
@@ -66,8 +89,7 @@ public final class HomeFragment extends Fragment {
         });
         launch.setOnClickListener(v -> {
             if (!ClientKit.installed(requireContext())) {
-                state.setText("Installing the bundled game client…");
-                ClientKit.install(requireContext(), state::setText);
+                state.setText("No game client yet — tap Import client APK.");
                 return;
             }
             if (!ServerRuntime.isRunning()) {
@@ -79,8 +101,23 @@ public final class HomeFragment extends Fragment {
             MainActivity.launchGame(requireContext());
         });
         view.findViewById(R.id.btn_install).setOnClickListener(v -> {
-            state.setText("Installing the bundled family client…");
-            ClientKit.install(requireContext(), state::setText);
+            if (ClientKit.bundled(requireContext())) {
+                state.setText("Installing the bundled family client…");
+                ClientKit.install(requireContext(), state::setText);
+                return;
+            }
+            state.setText("Pick the client APK (dittobuffer-family.apk).");
+            clientPicker.launch(new String[]{"application/vnd.android.package-archive",
+                    "application/octet-stream", "*/*"});
+        });
+        view.findViewById(R.id.btn_import_payload).setOnClickListener(v -> {
+            if (ServerRuntime.isRunning() || ServerRuntime.isStarting()) {
+                state.setText("Stop the server before importing the payload.");
+                return;
+            }
+            state.setText("Pick payload.zip (about 8 GB).");
+            payloadPicker.launch(new String[]{"application/zip",
+                    "application/octet-stream", "*/*"});
         });
         battery = view.findViewById(R.id.btn_battery);
         battery.setOnClickListener(v -> MainActivity.requestBatteryExemption(requireContext()));
@@ -126,10 +163,10 @@ public final class HomeFragment extends Fragment {
                     + "   Map 8081 " + dot(status.map)
                     + (uptime.isEmpty() ? "" : "   Up " + uptime));
             payload.setText(status.payload);
-            // Never grey out Start for the whole unpack window: first run can
-            // take many minutes, and a duplicate start is ignored by the
-            // service anyway. Only a genuinely running server disables it.
-            start.setEnabled(!ServerRuntime.isRunning());
+            // Never grey out Start for the whole bootstrap window: first run can
+            // take a moment, and a duplicate start is ignored by the service
+            // anyway. A running server or an active import does disable it.
+            start.setEnabled(!ServerRuntime.isRunning() && !PayloadImport.isRunning());
             stop.setEnabled(ServerRuntime.isRunning() || ServerRuntime.isStarting());
             boolean exempt = MainActivity.isBatteryExempt(requireContext());
             battery.setText(exempt ? "Background running allowed" : "Allow background running");
